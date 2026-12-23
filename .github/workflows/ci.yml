@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t artificers-quill:ci .
+
+      - name: Run verification suite inside Docker container
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            --entrypoint bash \
+            artificers-quill:ci \
+            -c "AQ_CLI=artificers-quill ./tests/verify.sh"
+
+      - name: Verify stdin/stdout cloud container invocation
+        run: |
+          docker run --rm -i artificers-quill:ci -i - -o - -f pdf < tests/fixtures/minimal_cloud_sample.md > /tmp/ci-sample.pdf
+          test -s /tmp/ci-sample.pdf
+          head -c 5 /tmp/ci-sample.pdf | grep -q "%PDF-"

@@ -1,8 +1,12 @@
-# Benvenuti nell'Avventura
+---
+title: "Welcome to the Adventure"
+---
 
-Questa è la guida per la campagna.
+# Welcome to the Adventure
 
-## Indice
-* [Capitolo 1: La Taverna](capitolo1.md)
-* [Avventura](adventure.md)
-* [Bestiario](bestiario.md)
+This is the campaign guide.
+
+## Index
+* [Chapter 1: The Tavern](chapter1.md)
+* [Adventure](the_crypt_of_the_lua_sorcerer.md)
+* [Bestiary](bestiary.md)

@@ -1,39 +1,39 @@
 ---
-title: "La Cripta dello Stregone Lua"
+title: "The Crypt of the Lua Sorcerer"
 author: "Dungeon Master"
 date: "2026-01-20"
-documentclass: article
+documentclass: book
 geometry: top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm
 header-includes:
  - \usepackage{dnd}
  - \usepackage[utf8]{inputenc}
 ---
 
-# Capitolo 1: L'Ingresso
+# Chapter 1: The Entrance
 
-L'avventura inizia quando i personaggi si trovano davanti all'ingresso della cripta. La porta è sigillata magicamente.
+The adventure begins when the characters stand before the entrance to the crypt. The door is magically sealed.
 
 ::: readaloud
-L'aria è pesante e odora di ozono. Davanti a voi, un portale di pietra nera pulsa di una debole luce viola. Incise sulla superficie ci sono rune che sembrano muoversi quando non le guardate direttamente. Una voce echeggia nella vostra mente: *"Solo chi compila il codice potrà passare."*
+The air is heavy and smells of ozone. Before you, a portal of black stone pulses with a faint purple light. Carved into the surface are runes that seem to shift when you aren't looking directly at them. A voice echoes in your mind: *"Only those who compile the code may pass."*
 :::
 
-## Le Regole della Cripta
+## Rules of the Crypt
 
-Prima di entrare, il Dungeon Master dovrebbe tenere a mente le seguenti regole speciali per questo dungeon.
+Before entering, the Dungeon Master should keep the following special rules for this dungeon in mind.
 
-::: {.paperbox title="Regola Casalinga: Magia Instabile"}
-In questo dungeon, ogni volta che un incantatore lancia una magia di livello 1 o superiore, deve tirare un d20. Se il risultato è 1, accade un effetto di **Magia Selvaggia**.
+::: {.paperbox title="House Rule: Unstable Magic"}
+In this dungeon, whenever a spellcaster casts a spell of 1st level or higher, they must roll a d20. On a roll of 1, a **Wild Magic** surge occurs.
 :::
 
-::: {.commentbox title="Nota per il DM"}
-Se i giocatori decidono di forzare la porta fisica invece di risolvere l'enigma, la CD per sfondarla è 25 (Forza). Se falliscono di 5 o più, attivano la trappola.
+::: {.commentbox title="DM Note"}
+If the players decide to force the physical door open instead of solving the riddle, the DC to break it down is 25 (Strength). If they fail by 5 or more, they trigger the trap.
 :::
 
-## Incontro: Il Guardiano del Codice
+## Encounter: The Guardian of Code
 
-Se i giocatori sbagliano l'enigma, le rune si staccano dalla porta e formano un golem fatto di pura sintassi errata.
+If the players get the riddle wrong, the runes detach from the door and form a golem made of pure syntax errors.
 
-::: {.monster name="Golem di Sintassi"}
+::: {.monster name="Syntax Golem"}
 *Medium construct, unaligned*
 
 ___
@@ -71,12 +71,12 @@ ___
 
 \pagebreak
 
-## Il Tesoro
+## The Treasure
 
-Sconfitto il Golem, i giocatori trovano una pergamena e alcuni oggetti.
+Having defeated the Golem, the players find a scroll and a few items.
 
-### Pergamena Trovata: Palla di Fuoco
-La pergamena è scritta su carta vellum dorata.
+### Scroll Found: Fireball
+The scroll is written on golden vellum.
 
 ::: spell
 #### Fireball
@@ -96,15 +96,15 @@ A bright streak flashes from your pointing finger to a point you choose within r
 The fire spreads around corners. It ignites flammable objects in the area that aren't being worn or carried.
 :::
 
-### Tabella del Bottino
+### Loot Table
 
-Ecco cosa trovano nelle tasche del precedente avventuriero (poverino).
+Here is what they find in the pockets of the previous adventurer (poor soul).
 
 ::: dndtable
-| d100 | Oggetto | Valore |
-|:----:|:-------|:------:|
-| 01-40 | Monete d'oro sparse | 10 gp |
-| 41-70 | Pozione di Guarigione | 50 gp |
-| 71-90 | Gemma (Rubino) | 100 gp |
-| 91-00 | **Anello della Compilazione Rapida** | ??? |
+| d100 | Item | Value |
+|:----:|:-----|:-----:|
+| 01-40 | Scattered gold coins | 10 gp |
+| 41-70 | Potion of Healing | 50 gp |
+| 71-90 | Gemstone (Ruby) | 100 gp |
+| 91-00 | **Ring of Rapid Compilation** | ??? |
 :::

@@ -1,0 +1,24 @@
+{
+  "name": "Artificers Quill (Pandoc + LaTeX D&D)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "username": "vscode",
+      "upgradePackages": true
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "yzhang.markdown-all-books",
+        "James-Yu.latex-workshop",
+        "sumneko.lua",
+        "ms-vscode.makefile-tools",
+        "Google.google-antigravity"
+      ]
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "remoteUser": "vscode"
+}
