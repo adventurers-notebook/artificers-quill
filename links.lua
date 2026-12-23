@@ -1,5 +1,5 @@
 function Div(el)
-  -- Classi che vogliamo gestire
+  -- LaTeX classes we want to manage
   local special_classes = {"readaloud", "paperbox", "commentbox", "monster", "spell", "dndtable"}
   
   local is_special = false
@@ -8,12 +8,12 @@ function Div(el)
   end
 
   if is_special then
-    -- Cerca "title" OPPURE "name"
+    -- Look for "title" OR "name"
     local title_text = el.attributes["title"] or el.attributes["name"]
     
     if title_text then
-      print(">> Creazione Header per: " .. title_text)
-      -- Usa H3 per i mostri, H4 per gli altri (più piccoli)
+      print(">> Creating Header : " .. title_text)
+      -- Use H3 for monsters, H4 for other topics (smaller ones)
       local level = 3
       if el.classes:includes("monster") then level = 3 else level = 4 end
 

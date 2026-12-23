@@ -1,0 +1,28 @@
+# Build & LaTeX artifacts
+*.pdf
+*.html
+*.tex
+!dnd-template.tex
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+*.xdv
+*.bbl
+*.blg
+*.idx
+*.ind
+*.ilg
+
+# Test / temporary outputs
+/dist/
+/out/
+/tmp/
+*.tmp
+fuck.txt

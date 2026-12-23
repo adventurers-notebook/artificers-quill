@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION="0.2.0"
+
+# Resolve script directory (following symlinks) to locate bundled assets
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+DEFAULT_ASSETS_DIR="$(cd -P "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
+ASSETS_DIR="${AQ_ASSETS_DIR:-$DEFAULT_ASSETS_DIR}"
+
+INPUT="${AQ_INPUT:-}"
+OUTPUT="${AQ_OUTPUT:-}"
+FORMAT="${AQ_FORMAT:-pdf}"
+PAPERSIZE="${AQ_PAPERSIZE:-a4}"
+BG="${AQ_BG:-full}"
+LAYOUT="${AQ_LAYOUT:-true}"
+TOC="${AQ_TOC:-false}"
+THEME_COLOR="${AQ_THEME_COLOR:-}"
+TEMPLATE="${AQ_TEMPLATE:-}"
+FILTER="${AQ_FILTER:-}"
+CSS="${AQ_CSS:-}"
+KEEP_TEX=false
+VERBOSE=false
+
+usage() {
+  cat >&2 <<'EOF'
+Artificer's Quill - Convert Markdown (.md) into WotC-style D&D 5e adventures
+
+Usage:
+  artificers-quill [OPTIONS] <input.md | ->
+  artificers-quill [OPTIONS] -i <input.md | -> [-o <output | ->]
+
+Options:
+  -i, --input <path>        Input Markdown file, or '-' for stdin (env: AQ_INPUT)
+  -o, --output <path>       Output file path, or '-' for stdout (env: AQ_OUTPUT)
+  -f, --format <fmt>        Output format: pdf, html, tex (default: pdf, env: AQ_FORMAT)
+  -p, --papersize <size>    Paper size for pdf/tex: a4, letter (default: a4, env: AQ_PAPERSIZE)
+      --bg <mode>           Page background: full, print, none (default: full, env: AQ_BG)
+      --layout <true|false> Enable D&D layout styling (default: true, env: AQ_LAYOUT)
+      --toc                 Include table of contents (env: AQ_TOC=true)
+      --theme-color <name>  D&D accent color (e.g. PhbLightGreen, PhbMauve, DmgCoral)
+      --template <path>     Custom Pandoc LaTeX template
+      --filter <path>       Custom Pandoc Lua filter
+      --css <path>          Custom CSS file for HTML output
+      --keep-tex            Keep generated .tex file alongside PDF output
+  -v, --verbose             Print Pandoc and pdflatex logs to stderr
+  -h, --help                Show this help message
+      --version             Show version
+
+Examples:
+  artificers-quill the_crypt_of_the_lua_sorcerer.md
+  artificers-quill -i adventure.md -o dist/adventure.pdf --papersize letter --bg print
+  cat adventure.md | artificers-quill -i - -o - -f pdf > adventure.pdf
+EOF
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+abs_path() {
+  local p="$1"
+  if [ "$p" = "-" ]; then
+    echo "-"
+    return
+  fi
+  if [[ "$p" = /* ]]; then
+    echo "$p"
+  else
+    echo "$(pwd)/$p"
+  fi
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -i|--input)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      INPUT="$2"; shift 2 ;;
+    -o|--output)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      OUTPUT="$2"; shift 2 ;;
+    -f|--format)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      FORMAT="$2"; shift 2 ;;
+    -p|--papersize)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      PAPERSIZE="$2"; shift 2 ;;
+    --bg)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      BG="$2"; shift 2 ;;
+    --layout)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      LAYOUT="$2"; shift 2 ;;
+    --toc)
+      TOC=true; shift ;;
+    --theme-color)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      THEME_COLOR="$2"; shift 2 ;;
+    --template)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      TEMPLATE="$2"; shift 2 ;;
+    --filter)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      FILTER="$2"; shift 2 ;;
+    --css)
+      [ $# -ge 2 ] || die "Missing argument for $1"
+      CSS="$2"; shift 2 ;;
+    --keep-tex)
+      KEEP_TEX=true; shift ;;
+    -v|--verbose)
+      VERBOSE=true; shift ;;
+    -h|--help)
+      usage; exit 0 ;;
+    --version)
+      echo "artificers-quill $VERSION"; exit 0 ;;
+    -*)
+      die "Unknown option: $1 (use --help for usage)" ;;
+    *)
+      if [ -z "$INPUT" ]; then
+        INPUT="$1"; shift
+      else
+        die "Unexpected positional argument: $1"
+      fi ;;
+  esac
+done
+
+[ -n "$INPUT" ] || { usage; die "No input specified. Provide a .md file or '-' for stdin."; }
+
+case "$FORMAT" in
+  pdf|html|tex) ;;
+  *) die "Unsupported format '$FORMAT'. Expected: pdf, html, tex." ;;
+esac
+
+case "$PAPERSIZE" in
+  a4|letter) ;;
+  *) die "Unsupported papersize '$PAPERSIZE'. Expected: a4, letter." ;;
+esac
+
+case "$BG" in
+  full|print|none) ;;
+  *) die "Unsupported bg mode '$BG'. Expected: full, print, none." ;;
+esac
+
+case "$LAYOUT" in
+  true|false) ;;
+  *) die "Unsupported layout value '$LAYOUT'. Expected: true, false." ;;
+esac
+
+command -v pandoc >/dev/null 2>&1 || die "pandoc is not installed or not in PATH."
+if [ "$FORMAT" = "pdf" ]; then
+  command -v pdflatex >/dev/null 2>&1 || die "pdflatex is not installed or not in PATH."
+fi
+
+if [ -z "$OUTPUT" ]; then
+  if [ "$INPUT" = "-" ]; then
+    OUTPUT="-"
+  else
+    OUTPUT="${INPUT%.*}.${FORMAT}"
+  fi
+fi
+
+# Resolve paths before changing into temp working directory
+INPUT_ABS="$(abs_path "$INPUT")"
+OUTPUT_ABS="$(abs_path "$OUTPUT")"
+
+if [ "$INPUT_ABS" != "-" ] && [ ! -f "$INPUT_ABS" ]; then
+  die "Input file not found: $INPUT"
+fi
+
+if [ -z "$TEMPLATE" ]; then
+  TEMPLATE="$ASSETS_DIR/dnd-template.tex"
+else
+  TEMPLATE="$(abs_path "$TEMPLATE")"
+fi
+
+if [ -z "$FILTER" ]; then
+  if [ "$FORMAT" = "html" ]; then
+    FILTER="$ASSETS_DIR/links.lua"
+  else
+    FILTER="$ASSETS_DIR/dnd_pro.lua"
+  fi
+else
+  FILTER="$(abs_path "$FILTER")"
+fi
+
+if [ -z "$CSS" ]; then
+  CSS="$ASSETS_DIR/theme.css"
+else
+  CSS="$(abs_path "$CSS")"
+fi
+
+[ -f "$FILTER" ] || die "Lua filter not found: $FILTER"
+if [ "$FORMAT" != "html" ]; then
+  [ -f "$TEMPLATE" ] || die "LaTeX template not found: $TEMPLATE"
+fi
+
+WORKDIR="$(mktemp -d)"
+cleanup() {
+  rm -rf "$WORKDIR"
+}
+trap cleanup EXIT
+
+SRC_MD="$WORKDIR/input.md"
+if [ "$INPUT_ABS" = "-" ]; then
+  cat > "$SRC_MD"
+else
+  cp "$INPUT_ABS" "$SRC_MD"
+fi
+
+# Ensure parent directory exists for file outputs
+if [ "$OUTPUT_ABS" != "-" ]; then
+  mkdir -p "$(dirname "$OUTPUT_ABS")"
+fi
+
+if [ "$FORMAT" = "html" ]; then
+  HTML_OUT="$WORKDIR/output.html"
+  PANDOC_ARGS=(
+    "$SRC_MD"
+    --from=markdown+yaml_metadata_block+fenced_divs
+    -s
+    --lua-filter="$FILTER"
+    -o "$HTML_OUT"
+  )
+  if [ -f "$CSS" ]; then
+    PANDOC_ARGS+=(--css "$CSS" --embed-resources)
+  fi
+  if [ "$TOC" = "true" ] || [ "$TOC" = "1" ]; then
+    PANDOC_ARGS+=(--toc)
+  fi
+
+  if [ "$VERBOSE" = true ]; then
+    pandoc "${PANDOC_ARGS[@]}" >&2
+  else
+    pandoc "${PANDOC_ARGS[@]}" >/dev/null
+  fi
+
+  if [ "$OUTPUT_ABS" = "-" ]; then
+    cat "$HTML_OUT"
+  else
+    cp "$HTML_OUT" "$OUTPUT_ABS"
+    echo "Generated HTML: $OUTPUT" >&2
+  fi
+  exit 0
+fi
+
+# LaTeX / PDF pipeline
+TEX_OUT="$WORKDIR/adventure.tex"
+PANDOC_ARGS=(
+  "$SRC_MD"
+  --from=markdown+yaml_metadata_block+fenced_divs
+  --lua-filter="$FILTER"
+  --template="$TEMPLATE"
+  -V "papersize=$PAPERSIZE"
+  -V "dnd_bg=$BG"
+  -V "dnd_layout=$LAYOUT"
+  -o "$TEX_OUT"
+)
+
+if [ "$TOC" = "true" ] || [ "$TOC" = "1" ]; then
+  PANDOC_ARGS+=(-V "toc=true")
+fi
+if [ -n "$THEME_COLOR" ]; then
+  PANDOC_ARGS+=(-V "themecolor=$THEME_COLOR")
+fi
+
+if [ "$VERBOSE" = true ]; then
+  pandoc "${PANDOC_ARGS[@]}" >&2
+else
+  pandoc "${PANDOC_ARGS[@]}" >/dev/null
+fi
+
+if [ "$FORMAT" = "tex" ]; then
+  if [ "$OUTPUT_ABS" = "-" ]; then
+    cat "$TEX_OUT"
+  else
+    cp "$TEX_OUT" "$OUTPUT_ABS"
+    echo "Generated LaTeX: $OUTPUT" >&2
+  fi
+  exit 0
+fi
+
+# Compile PDF in temp workdir (2 passes for TOC, cross-refs, and bookmarks)
+pushd "$WORKDIR" >/dev/null
+if [ "$VERBOSE" = true ]; then
+  pdflatex -interaction=nonstopmode -halt-on-error "adventure.tex" >&2
+  pdflatex -interaction=nonstopmode -halt-on-error "adventure.tex" >&2
+else
+  if ! pdflatex -interaction=nonstopmode -halt-on-error "adventure.tex" > pdflatex.log 2>&1; then
+    echo "pdflatex pass 1 failed. Log tail:" >&2
+    tail -n 40 pdflatex.log >&2
+    exit 1
+  fi
+  if ! pdflatex -interaction=nonstopmode -halt-on-error "adventure.tex" > pdflatex.log 2>&1; then
+    echo "pdflatex pass 2 failed. Log tail:" >&2
+    tail -n 40 pdflatex.log >&2
+    exit 1
+  fi
+fi
+popd >/dev/null
+
+PDF_OUT="$WORKDIR/adventure.pdf"
+[ -s "$PDF_OUT" ] || die "Expected PDF was not generated."
+
+if [ "$OUTPUT_ABS" = "-" ]; then
+  cat "$PDF_OUT"
+else
+  cp "$PDF_OUT" "$OUTPUT_ABS"
+  echo "Generated PDF: $OUTPUT" >&2
+  if [ "$KEEP_TEX" = true ]; then
+    TEX_DEST="${OUTPUT_ABS%.*}.tex"
+    cp "$TEX_OUT" "$TEX_DEST"
+    echo "Kept LaTeX: ${OUTPUT%.*}.tex" >&2
+  fi
+fi
