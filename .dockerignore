@@ -4,6 +4,7 @@
 *.pdf
 *.html
 *.tex
+!dnd-template.tex
 *.aux
 *.log
 *.out
