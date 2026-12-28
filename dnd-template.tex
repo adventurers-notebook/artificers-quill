@@ -10,9 +10,14 @@ $endif$
 \usepackage{graphicx}
 \usepackage{multicol}
 \usepackage{stfloats}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 
 \usepackage[layout=$if(dnd_layout)$$dnd_layout$$else$true$endif$,bg=$if(dnd_bg)$$dnd_bg$$else$full$endif$]{dnd}
+\usepackage[all]{nowidow}
+
+\raggedbottom
+\tolerance=9999
+\emergencystretch=3em
 
 $if(themecolor)$
 \DndSetThemeColor[$themecolor$]
@@ -32,6 +37,10 @@ $if(date)$
 $endif$
 
 \begin{document}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=10000
 $if(title)$
 \maketitle
 $endif$
