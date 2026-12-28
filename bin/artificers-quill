@@ -244,7 +244,7 @@ if [ "$FORMAT" = "html" ]; then
   if [ "$OUTPUT_ABS" = "-" ]; then
     cat "$HTML_OUT"
   else
-    cp "$HTML_OUT" "$OUTPUT_ABS"
+    cp -f "$HTML_OUT" "$OUTPUT_ABS"
     echo "Generated HTML: $OUTPUT" >&2
   fi
   exit 0
@@ -280,7 +280,7 @@ if [ "$FORMAT" = "tex" ]; then
   if [ "$OUTPUT_ABS" = "-" ]; then
     cat "$TEX_OUT"
   else
-    cp "$TEX_OUT" "$OUTPUT_ABS"
+    cp -f "$TEX_OUT" "$OUTPUT_ABS"
     echo "Generated LaTeX: $OUTPUT" >&2
   fi
   exit 0
@@ -311,11 +311,11 @@ PDF_OUT="$WORKDIR/adventure.pdf"
 if [ "$OUTPUT_ABS" = "-" ]; then
   cat "$PDF_OUT"
 else
-  cp "$PDF_OUT" "$OUTPUT_ABS"
+  cp -f "$PDF_OUT" "$OUTPUT_ABS"
   echo "Generated PDF: $OUTPUT" >&2
   if [ "$KEEP_TEX" = true ]; then
     TEX_DEST="${OUTPUT_ABS%.*}.tex"
-    cp "$TEX_OUT" "$TEX_DEST"
+    cp -f "$TEX_OUT" "$TEX_DEST"
     echo "Kept LaTeX: ${OUTPUT%.*}.tex" >&2
   fi
 fi

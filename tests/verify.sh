@@ -32,8 +32,8 @@ AQ_THEME_COLOR="PhbMauve" \
 head -c 5 "$TMP_OUT/cloud.pdf" | grep -q "%PDF-"
 
 echo "[5/6] Testing HTML output and .md -> .html link rewriting..."
-"$CLI" "$REPO_ROOT/index.md" -f html -o "$TMP_OUT/index.html"
-grep -q "chapter1.html" "$TMP_OUT/index.html"
+"$CLI" "$REPO_ROOT/chapter1.md" -f html -o "$TMP_OUT/chapter1.html"
+grep -q "index.html" "$TMP_OUT/chapter1.html"
 
 echo "[6/6] Testing LaTeX output environments..."
 "$CLI" "$REPO_ROOT/tests/fixtures/minimal_cloud_sample.md" -f tex -o "$TMP_OUT/sample.tex"
